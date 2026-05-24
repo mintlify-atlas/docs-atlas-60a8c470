@@ -1,0 +1,131 @@
+{
+  "projectType": "general",
+  "projectName": "TF2 Source Code",
+  "projectDescription": "The leaked Team Fortress 2 source code (April 22, 2020), covering the full Source Engine game stack including server-side gameplay, client rendering, weapons, AI bots, networking, physics, and the material system.",
+  "theme": "aspen",
+  "primaryColor": "#CF4000",
+  "lightColor": "#FF6A30",
+  "darkColor": "#8B2800",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Overview",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": [
+              "introduction",
+              "codebase-structure",
+              "building-the-code"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/source-engine-overview",
+              "architecture/client-server-model",
+              "architecture/networking"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Gameplay Systems",
+        "groups": [
+          {
+            "group": "Player & Classes",
+            "pages": [
+              "gameplay/player-classes",
+              "gameplay/player-movement",
+              "gameplay/player-conditions"
+            ]
+          },
+          {
+            "group": "Weapons",
+            "pages": [
+              "gameplay/weapons-overview",
+              "gameplay/weapon-classes",
+              "gameplay/projectiles"
+            ]
+          },
+          {
+            "group": "Game Modes & Rules",
+            "pages": [
+              "gameplay/game-modes",
+              "gameplay/control-points",
+              "gameplay/mann-vs-machine"
+            ]
+          },
+          {
+            "group": "Entities & Objects",
+            "pages": [
+              "gameplay/buildable-objects",
+              "gameplay/entities-overview",
+              "gameplay/pickups-and-packs"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Engine Systems",
+        "groups": [
+          {
+            "group": "Rendering",
+            "pages": [
+              "engine/rendering-overview",
+              "engine/material-system",
+              "engine/hud-and-vgui"
+            ]
+          },
+          {
+            "group": "AI & Bots",
+            "pages": [
+              "engine/ai-overview",
+              "engine/tf-bot-system",
+              "engine/nav-mesh"
+            ]
+          },
+          {
+            "group": "Physics & Audio",
+            "pages": [
+              "engine/physics-system",
+              "engine/sound-system"
+            ]
+          },
+          {
+            "group": "Items & Economy",
+            "pages": [
+              "engine/item-schema",
+              "engine/item-inventory",
+              "engine/achievements"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Full TF2 server-side gameplay logic (player classes, weapons, objectives, MvM)",
+    "Source Engine client/server networking with DataTable (DT) replication system",
+    "TF bot AI using the NextBot framework with behavior trees and nav mesh pathfinding",
+    "Complete weapon system covering all 9 classes with melee, ranged, and special weapons",
+    "Buildable objects system: Sentry Gun, Dispenser, Teleporter with upgrade logic",
+    "Team-based game modes: Capture the Flag, Control Points, Payload, MvM, PassTime",
+    "Material system with shader pipeline, texture management, and color correction",
+    "VPhysics integration for rigid-body simulation, ragdolls, and vehicles",
+    "VGUI2 UI framework powering HUD elements, menus, and in-game panels",
+    "Steam GC (Game Coordinator) integration for matchmaking, items, and stats"
+  ],
+  "publicApiSurface": [
+    "CTFPlayer — server-side player entity (game/server/tf/tf_player.h)",
+    "CTFWeaponBase — base class for all TF2 weapons (game/shared/tf/tf_weaponbase.h)",
+    "CTFGameRules — TF2 game rules and round management (game/shared/tf/tf_gamerules.h)",
+    "CObjectSentrygun / CObjectDispenser / CObjectTeleporter — buildable objects (game/server/tf/tf_obj_sentrygun.h etc.)",
+    "CTFBot — AI bot controller using NextBot (game/server/tf/bot/tf_bot.h)",
+    "CTFItemSchema / CTFItemSystem — item and economy schema (game/shared/tf/tf_item_schema.h)",
+    "CBaseEntity / C_BaseEntity — server/client entity base classes (game/server/baseentity.h, game/client/c_baseentity.h)",
+    "IEngineServer / IVEngineClient — engine/game DLL interface (public/eiface.h, public/cdll_int.h)",
+    "IMaterialSystem — material and shader system interface (public/materialsystem/imaterialsystem.h)",
+    "IPhysicsEnvironment — VPhysics simulation environment (public/vphysics_interface.h)"
+  ]
+}

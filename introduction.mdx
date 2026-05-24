@@ -1,0 +1,63 @@
+---
+title: "TF2 Source Code: Inside Team Fortress 2"
+description: "Explore the leaked Team Fortress 2 source code from April 2020. Navigate the Source Engine game stack, gameplay systems, AI, networking, and rendering."
+---
+
+The TF2 source code archive (leaked April 22, 2020) contains the full server and client source for Team Fortress 2 as it existed at that point in time. This documentation helps you navigate the codebase — understanding how gameplay systems, the Source Engine, AI bots, weapons, networking, and the material pipeline all fit together.
+
+<Warning>
+This source code was leaked without authorization. It is published here for educational and historical reference only. Review your local laws before using or distributing this code. Valve owns all intellectual property in this codebase.
+</Warning>
+
+## What's in the codebase
+
+The repository is organized under `tf2_src/` and covers every layer of the game — from the engine tier libraries up through TF2-specific gameplay code.
+
+<CardGroup cols={2}>
+  <Card title="Codebase structure" icon="folder-tree" href="/codebase-structure">
+    Directory layout: engine, game, public headers, tier libraries, and tools
+  </Card>
+  <Card title="Building the code" icon="hammer" href="/building-the-code">
+    VPC project scripts, platform targets, and compiler requirements
+  </Card>
+  <Card title="Source Engine overview" icon="microchip" href="/architecture/source-engine-overview">
+    How the engine tiers, module boundaries, and DLL interfaces work
+  </Card>
+  <Card title="Client/server model" icon="arrows-split-up-and-left" href="/architecture/client-server-model">
+    Tick loop, entity replication, and the DT send/recv table system
+  </Card>
+</CardGroup>
+
+## Gameplay systems
+
+<CardGroup cols={2}>
+  <Card title="Player classes" icon="person" href="/gameplay/player-classes">
+    All 9 TF2 classes: stats, class info parsing, and CTFPlayer
+  </Card>
+  <Card title="Weapons" icon="gun" href="/gameplay/weapons-overview">
+    Weapon inheritance hierarchy, firing logic, and all weapon types
+  </Card>
+  <Card title="Game modes" icon="flag" href="/gameplay/game-modes">
+    CTF, CP, Payload, MvM, PassTime, and round-based game rules
+  </Card>
+  <Card title="Buildable objects" icon="wrench" href="/gameplay/buildable-objects">
+    Sentry Gun, Dispenser, and Teleporter — construction and upgrades
+  </Card>
+</CardGroup>
+
+## Engine systems
+
+<CardGroup cols={2}>
+  <Card title="AI & bots" icon="robot" href="/engine/ai-overview">
+    Source Engine AI base classes and the TF-specific NextBot system
+  </Card>
+  <Card title="Rendering" icon="eye" href="/engine/rendering-overview">
+    Render pipeline: BSP, models, lighting, shadows, and post-process
+  </Card>
+  <Card title="Physics" icon="atom" href="/engine/physics-system">
+    VPhysics: collision, constraints, ragdolls, and vehicle simulation
+  </Card>
+  <Card title="Items & economy" icon="box-open" href="/engine/item-schema">
+    Item schema, inventory, wearables, and the GC item system
+  </Card>
+</CardGroup>

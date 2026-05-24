@@ -1,0 +1,282 @@
+---
+title: "Building TF2 source code: VPC scripts and targets"
+description: "How TF2 uses Valve's VPC project system to generate Visual Studio solutions and Linux Makefiles, with platform differences and key build configurations."
+---
+
+Before you can compile anything, you need to understand VPC — Valve's Project Creator. VPC reads `.vpc` script files scattered across the source tree and generates native project files for your platform: Visual Studio `.sln` / `.vcxproj` on Windows, and `Makefile` files on Linux. You never edit the generated files directly; you edit the `.vpc` scripts and regenerate.
+
+<Warning>
+Some files in this repository were compressed to comply with GitHub's upload size limit and will not link or run correctly as-is. Affected files include pre-built libraries and platform runtimes:
+
+- `lib/common/x64/2015/debug/cryptlib.lib`
+- `lib/public/linux32/libcef.so.dbg`
+- `tools/runtime/linux/steamrt_scout_amd64.tar.xz`
+- `tools/runtime/linux/steamrt_scout_i386.tar.xz`
+
+This source drop is provided for reference and study. Building a functional game binary requires the full, uncompressed versions of these files plus additional Valve-internal dependencies.
+</Warning>
+
+## What VPC is
+
+VPC (Valve Project Creator) is a purpose-built meta-build tool. It reads `.vpc` project scripts and `.vgc` group/configuration files, then emits platform-native build files. A single `.vpc` file can produce output for Visual Studio on Windows and GNU Make on Linux from the same source description.
+
+You run VPC from the `tf2_src/` directory using the binary at `devtools/bin/vpc.exe`:
+
+```bash
+devtools\bin\vpc.exe [flags] +<group_or_project> /mksln <solution_name>.sln
+```
+
+Key flags:
+
+| Flag | Meaning |
+|---|---|
+| `/2013` | Target Visual Studio 2013 (v120 toolset) |
+| `+everything` | Include every project defined in `groups.vgc` |
+| `+game` | Include only the runtime game group (client, server, engine, etc.) |
+| `+dedicated` | Include the dedicated server group |
+| `/mksln <name>` | Emit a `.sln` wrapping all generated `.vcxproj` files |
+| `@all_64` | Also generate 64-bit targets where applicable |
+
+## The `createallprojects.bat` entry point
+
+The root of `tf2_src/` contains a one-liner batch file that generates a solution containing every project in the tree:
+
+```bat
+devtools\bin\vpc.exe /2013 +everything /mksln everything.sln
+```
+
+Running this on Windows produces `everything.sln` alongside individual `.vcxproj` files for each project. Open `everything.sln` in Visual Studio 2013 or later to browse and build the full tree.
+
+<Tip>
+If you only want to work on the game DLLs, use `+game` instead of `+everything`. The `game` group defined in `vpc_scripts/groups.vgc` includes `client`, `server`, `engine`, `tier0`–`tier3`, `materialsystem`, `vphysics`, and about 40 other runtime projects — without all the tools and Maya plug-ins pulled in by `+everything`.
+</Tip>
+
+## Build walkthrough
+
+<Steps>
+  <Step title="Install prerequisites">
+    **Windows:** Install Visual Studio 2013 (or a later version with the v120 toolset). The VPC `/2013` flag targets the `v120` platform toolset.
+
+    **Linux:** Install the Steam Runtime Scout toolchain. The tarballs are at `tools/runtime/linux/steamrt_scout_amd64.tar.xz` and `steamrt_scout_i386.tar.xz`. Extract them and set up your build environment per Valve's Linux SDK instructions in `linux_sdk/`.
+  </Step>
+
+  <Step title="Generate project files">
+    Open a command prompt in `tf2_src/` and run:
+
+    ```bat
+    devtools\bin\vpc.exe /2013 +game /mksln game.sln
+    ```
+
+    VPC reads `vpc_scripts/groups.vgc` to resolve the `game` group, then reads each project's `.vpc` file, applies the base scripts from `vpc_scripts/`, and emits `.vcxproj` files next to each source directory.
+
+    On Linux, omit `/mksln` and VPC emits `Makefile` files instead:
+
+    ```bash
+    devtools/bin/vpc +game
+    ```
+  </Step>
+
+  <Step title="Open the solution (Windows)">
+    Open `game.sln` in Visual Studio. You will see projects grouped by directory. The two most important ones for game-logic work are:
+
+    - **Client (TF)** — `game/client/client_tf.vpc`
+    - **Server (TF)** — `game/server/server_tf.vpc`
+  </Step>
+
+  <Step title="Select a build configuration">
+    Visual Studio exposes two standard configurations:
+
+    | Configuration | Optimisation | Debug info |
+    |---|---|---|
+    | `Debug` | None (`/Od`) | Full PDB, assertions enabled |
+    | `Release` | Full (`/O2`) | Minimal PDB |
+
+    The per-configuration compiler settings live in the `vpc_scripts/` base scripts. For example, `source_dll_win32_debug.vpc` sets:
+
+    ```
+    $Configuration "Debug"
+    {
+        $Compiler
+        {
+            $Optimization    "Disabled (/Od)"
+            $RuntimeLibrary  "Multi-threaded Debug DLL (/MDd)"
+        }
+    }
+    ```
+
+    And `source_dll_win32_release.vpc` enables optimisation and sets `NDEBUG`.
+  </Step>
+
+  <Step title="Build the target DLL">
+    Right-click **Client (TF)** or **Server (TF)** in Solution Explorer and choose **Build**. The output DLLs land in a `game/` output directory alongside the TF2 game files.
+
+    On Linux:
+
+    ```bash
+    make -f client_tf.mak CFG=release
+    make -f server_tf.mak CFG=release
+    ```
+  </Step>
+</Steps>
+
+## How individual `.vpc` files work
+
+Each `.vpc` file describes one buildable project. The TF game DLLs follow a common pattern: a thin game-specific `.vpc` that `$Include`s one or more base scripts, then adds its own source files.
+
+### `server_tf.vpc`
+
+```
+$Macro SRCDIR    "..\.."
+$Macro GAMENAME  "tf"
+
+$Include "$SRCDIR\game\server\server_base.vpc"
+$Include "$SRCDIR\game\server\server_econ_base.vpc"
+$include "$SRCDIR\game\shared\tf\tf_gcmessages_include.vpc"
+$Include "$SRCDIR\game\server\nav_mesh.vpc"
+
+$Configuration
+{
+    $Compiler
+    {
+        $AdditionalIncludeDirectories  "$BASE;$SRCDIR\game\shared\hl2;.\tf;.\tf\vgui;..."
+        $PreprocessorDefinitions       "$BASE;TF_DLL;ENABLE_GC_MATCHMAKING;GLOWS_ENABLE;USE_DYNAMIC_ASSET_LOADING;NEXT_BOT"
+    }
+}
+
+$Project "Server (TF)"
+{
+    $Folder "Source Files"
+    {
+        $File "tf\tf_player.cpp"
+        $File "tf\tf_player.h"
+        // ... hundreds more TF-specific files
+    }
+}
+```
+
+The `$BASE` token in `$PreprocessorDefinitions` appends to whatever the included base script already defines, rather than replacing it.
+
+### `client_tf.vpc`
+
+```
+$Macro SRCDIR    "..\.."
+$Macro GAMENAME  "tf"
+
+$Macro WORKSHOP_IMPORT_ENABLE  $WINDOWS
+
+$Include "$SRCDIR\game\client\client_base.vpc"
+$include "$SRCDIR\game\shared\tf\tf_gcmessages_include.vpc"
+$Include "$SRCDIR\game\client\client_econ_base.vpc"
+$Include "$SRCDIR\vpc_scripts\source_saxxyawards.vpc"
+$Include "$SRCDIR\utils\itemtest_lib\itemtest_lib_support.vpc" [$WORKSHOP_IMPORT_ENABLE]
+
+$Configuration
+{
+    $Compiler
+    {
+        $PreprocessorDefinitions  "$BASE;TF_CLIENT_DLL;USES_ECON_ITEMS;ENABLE_GC_MATCHMAKING;GLOWS_ENABLE;USE_DYNAMIC_ASSET_LOADING;SIXENSE;VOTING_ENABLED;NEXT_BOT"
+        $PreprocessorDefinitions  "$BASE;WORKSHOP_IMPORT_ENABLED" [$WORKSHOP_IMPORT_ENABLE]
+    }
+}
+```
+
+Note the `[$WORKSHOP_IMPORT_ENABLE]` conditional: Steam Workshop item import and the `itemtest_lib` dependency only build on Windows, gated by the `$WINDOWS` macro.
+
+## Platform differences
+
+<Tabs>
+  <Tab title="Windows (MSVC)">
+    - Compiler: MSVC v120 (Visual Studio 2013 toolset)
+    - Output: `client.dll`, `server.dll`
+    - Base scripts: `source_dll_win32_base.vpc`, `source_dll_win32_debug.vpc`, `source_dll_win32_release.vpc`
+    - The `[$WINDOWS]` conditional in `.vpc` files enables Windows-only code paths (DirectX, WinSock, Steam Workshop import)
+    - Pre-built import libraries live under `lib/public/` and `lib/common/`
+  </Tab>
+  <Tab title="Linux (GCC)">
+    - Compiler: GCC via the Steam Runtime Scout toolchain (`tools/runtime/linux/`)
+    - Output: `client.so`, `server_srv.so`
+    - Base scripts: `source_dll_posix_base.vpc`, `source_posix_base.vpc`
+    - The `[$POSIX]` and `[$LINUX]` conditionals gate Linux-only source files
+    - Platform-specific source files use the `_posix` suffix (e.g. `platform_posix.cpp`, `cpu_posix.cpp`, `vcrmode_posix.cpp` in `tier0/`)
+    - Linux SDK headers live in `linux_sdk/`
+    - Pre-built Linux libraries live under `lib/public/linux32/` and `lib/public/linux64/`
+  </Tab>
+</Tabs>
+
+## The `vpc_scripts/` directory
+
+The `vpc_scripts/` directory contains base scripts that are `$Include`d by almost every project in the tree. You rarely need to edit these unless you are changing global compiler flags or adding a new dependency across all projects.
+
+<AccordionGroup>
+  <Accordion title="Base DLL scripts">
+    | File | Purpose |
+    |---|---|
+    | `source_dll_base.vpc` | Common settings for all DLL projects |
+    | `source_dll_win32_base.vpc` | Windows DLL: entry point, subsystem |
+    | `source_dll_win32_debug.vpc` | Windows Debug config overrides |
+    | `source_dll_win32_release.vpc` | Windows Release config overrides |
+    | `source_dll_posix_base.vpc` | Linux/macOS DLL settings |
+    | `source_dll_x360_base.vpc` | Xbox 360 DLL settings (legacy) |
+  </Accordion>
+
+  <Accordion title="Base library and executable scripts">
+    | File | Purpose |
+    |---|---|
+    | `source_lib_base.vpc` | Common static library settings |
+    | `source_lib_win32_base.vpc` | Windows static library settings |
+    | `source_lib_posix_base.vpc` | Linux/macOS static library settings |
+    | `source_exe_base.vpc` | Common executable settings |
+    | `source_exe_win_win32_base.vpc` | Windows GUI executable settings |
+    | `source_exe_con_base.vpc` | Console (non-GUI) executable settings |
+    | `source_exe_posix_base.vpc` | Linux executable settings |
+  </Accordion>
+
+  <Accordion title="Shared include scripts">
+    | File | Purpose |
+    |---|---|
+    | `source_win32_base.vpc` | Win32 platform macros and warning suppressions |
+    | `source_posix_base.vpc` | POSIX platform macros |
+    | `source_base.vpc` | Top-level include pulled by nearly all projects |
+    | `loadaddress.vpc` | DLL preferred load addresses (Windows) |
+    | `platform_dirs.vpc` | Platform-specific output directory macros |
+    | `version.vpc` | Build version definitions |
+    | `protobuf_builder.vpc` | Protobuf code-generation integration |
+  </Accordion>
+
+  <Accordion title="Group and project registries">
+    | File | Purpose |
+    |---|---|
+    | `groups.vgc` | Defines named groups (`game`, `dedicated`, `everything`, etc.) as lists of project names |
+    | `projects.vgc` | Maps every project name to the path of its `.vpc` file |
+    | `default.vgc` | Default VPC invocation configuration |
+  </Accordion>
+</AccordionGroup>
+
+## Key preprocessor defines
+
+The TF game DLLs use preprocessor defines to gate code that belongs to only one side of the client/server split, or to a specific platform:
+
+| Define | Set in | Meaning |
+|---|---|---|
+| `TF_DLL` | `server_tf.vpc` | Code is compiling into the server DLL |
+| `TF_CLIENT_DLL` | `client_tf.vpc` | Code is compiling into the client DLL |
+| `GAME_DLL` | `server_base.vpc` | Generic server-side guard (any game) |
+| `CLIENT_DLL` | `client_base.vpc` | Generic client-side guard (any game) |
+| `USES_ECON_ITEMS` | `client_tf.vpc` | Enables the economy / item system |
+| `ENABLE_GC_MATCHMAKING` | Both TF VPCs | Enables Game Coordinator matchmaking |
+| `NEXT_BOT` | Both TF VPCs | Compiles in the NextBot AI framework |
+| `GLOWS_ENABLE` | Both TF VPCs | Enables outline-glow rendering |
+| `WORKSHOP_IMPORT_ENABLED` | `client_tf.vpc` (Windows only) | Enables Steam Workshop item import |
+| `NDEBUG` | Release configs | Disables assertions |
+
+In shared source files you will frequently see guards like:
+
+```cpp
+#ifdef GAME_DLL
+    // Server-only code
+#else
+    // Client-only code
+#endif
+```
+
+or the shorter forms `#ifdef CLIENT_DLL` / `#ifndef CLIENT_DLL`.

@@ -1,0 +1,97 @@
+---
+title: "TF2 game modes: gamerules, round states, and win conditions"
+description: "How TF2 implements its game modes through CTFGameRules, round-based state machines, and per-mode win condition logic for CP, CTF, Payload, and more."
+---
+
+`CTFGameRules` is TF2's top-level game rules class. It inherits from `CTeamplayRoundBasedRules` (`teamplayroundbased_gamerules.h`), which provides the shared round state machine, respawn wave timing, stalemate logic, and team win tracking. `CTFGameRules` extends this base with TF-specific game type dispatch, holiday logic, MvM population management, and competitive extensions.
+
+## Inheritance chain
+
+```cpp
+CTFGameRules
+  : public CTeamplayRoundBasedRules     // game/shared/teamplayroundbased_gamerules.h
+      : public CTeamplayRules
+          : public CMultiplayRules
+```
+
+## Round state machine
+
+`CTeamplayRoundBasedRules` drives all round transitions via the `gamerules_roundstate_t` enum. Each state maps to a distinct phase in the match lifecycle.
+
+```cpp
+// game/shared/teamplayroundbased_gamerules.h
+enum gamerules_roundstate_t
+{
+    GR_STATE_INIT = 0,       // create teams
+    GR_STATE_PREGAME,        // waiting for enough players
+    GR_STATE_STARTGAME,      // about to spawn everyone
+    GR_STATE_PREROUND,       // players spawned, frozen (setup phase)
+    GR_STATE_RND_RUNNING,    // round is live
+    GR_STATE_TEAM_WIN,       // a team has won the round
+    GR_STATE_RESTART,        // manual restart, scores reset
+    GR_STATE_STALEMATE,      // nobody won, restarting
+    GR_STATE_GAME_OVER,      // match over, scoreboard shown
+    GR_STATE_BONUS,          // post-round bonus state
+    GR_STATE_BETWEEN_RNDS,   // awaiting next wave/round (used in MvM)
+    GR_NUM_ROUND_STATES
+};
+```
+
+## Game types
+
+`CTFGameRules` stores an `ETFGameType` network variable (`m_nGameType`) that controls which objective logic is active. The enum is defined in `tf_shareddefs.h`.
+
+| Value | Enum | Mode |
+|---|---|---|
+| 0 | `TF_GAMETYPE_UNDEFINED` | Unknown / unset |
+| 1 | `TF_GAMETYPE_CTF` | Capture the Flag |
+| 2 | `TF_GAMETYPE_CP` | Control Points (5CP, A/D, KOTH) |
+| 3 | `TF_GAMETYPE_ESCORT` | Payload / Payload Race |
+| 4 | `TF_GAMETYPE_ARENA` | Arena |
+| 5 | `TF_GAMETYPE_MVM` | Mann vs. Machine |
+| 6 | `TF_GAMETYPE_RD` | Robot Destruction |
+| 7 | `TF_GAMETYPE_PASSTIME` | PASS Time |
+| 8 | `TF_GAMETYPE_PD` | Player Destruction |
+
+## Win conditions
+
+Win reasons are encoded in the `WINREASON_*` enum and broadcast to clients when a round ends.
+
+```cpp
+// game/shared/teamplayroundbased_gamerules.h
+enum {
+    WINREASON_NONE = 0,
+    WINREASON_ALL_POINTS_CAPTURED,
+    WINREASON_OPPONENTS_DEAD,
+    WINREASON_FLAG_CAPTURE_LIMIT,
+    WINREASON_DEFEND_UNTIL_TIME_LIMIT,
+    WINREASON_STALEMATE,
+    WINREASON_TIMELIMIT,
+    WINREASON_WINLIMIT,
+    WINREASON_WINDIFFLIMIT,
+    WINREASON_RD_REACTOR_CAPTURED,   // Robot Destruction
+    WINREASON_PD_POINTS,             // Player Destruction
+    WINREASON_SCORED,
+    WINREASON_STOPWATCH_WATCHING_ROUNDS,
+    WINREASON_STOPWATCH_WATCHING_FINAL_ROUND,
+};
+```
+
+<Note>
+`WINREASON_DEFEND_UNTIL_TIME_LIMIT` is used by Attack/Defense CP maps where the defending team wins by running down the round timer.
+</Note>
+
+## Round timer and stalemate
+
+`CTeamplayRoundBasedRules` tracks a networked round timer via `teamplay_round_timer.h`. Relevant convars exposed server-side:
+
+```cpp
+extern ConVar mp_respawnwavetime;     // seconds between respawn waves
+extern ConVar mp_bonusroundtime;      // time after a round win before map change
+extern ConVar mp_stalemate_timelimit; // overtime cap before stalemate declared
+extern ConVar mp_stalemate_enable;
+extern ConVar mp_winlimit;            // rounds needed to win the match
+extern ConVar mp_maxrounds;
+```
+
+The `GR_STATE_STALEMATE` state is entered when the round timer expires and no team has fulfilled its win condition. In CTF maps, `m_bOvertimeAllowedForCTF` (proxy field) gates whether sudden-death overtime applies before calling stalemate.

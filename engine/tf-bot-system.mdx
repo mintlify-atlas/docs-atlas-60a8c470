@@ -1,0 +1,93 @@
+---
+title: "CTFBot: NextBot AI system for TF2 bots and MvM robots"
+description: "How CTFBot implements TF2's bot AI using the NextBot framework — behavior actions, vision, locomotion, squad logic, and MvM-specific robot behaviors."
+---
+
+`CTFBot` (`game/server/tf/bot/tf_bot.h`) is TF2's bot player class. It inherits from `NextBotPlayer<CTFPlayer>`, combining the full player entity with the NextBot component system. CTFBot drives all AI-controlled players: Mann vs. Machine robots, training mode bots, and tournament practice bots.
+
+## CTFBot class structure
+
+```cpp
+// game/server/tf/bot/tf_bot.h
+class CTFBot : public NextBotPlayer< CTFPlayer >, public CGameEventListener
+{
+public:
+    virtual void Spawn();
+    virtual void PhysicsSimulate( void );
+    virtual void Touch( CBaseEntity *pOther );
+    virtual bool IsAllowedToPickUpFlag( void ) const;
+    virtual void InitClass( void );
+
+    // Component accessors
+    CTFBotLocomotion *GetLocomotionInterface() const;
+    CTFBotVision     *GetVisionInterface() const;
+    CTFBotBody       *GetBodyInterface() const;
+
+    // Squad
+    CTFBotSquad *GetSquad() const     { return m_squad; }
+    bool IsInASquad() const           { return m_squad != NULL; }
+};
+```
+
+## NextBot components
+
+CTFBot uses four specialized components declared in `game/server/tf/bot/`:
+
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| `CTFBotLocomotion` | `tf_bot_locomotion.h` | Movement, jumping, ladder climbing, stuck detection |
+| `CTFBotVision` | `tf_bot_vision.h` | Enemy detection, FOV filtering, threat prioritization |
+| `CTFBotBody` | `tf_bot_body.h` | Aim direction, look-at targets, crouch control |
+| Intention / Behavior | `behavior/tf_bot_behavior.h` | Behavior tree root, dispatches to action classes |
+
+## Behavior action tree
+
+The bot's decision-making is a stack of `Action<CTFBot>` objects. The top action runs each tick; it can return `Continue()`, `SuspendFor(newAction)`, `Done()`, or `ChangeTo(newAction)`. Actions are organized by scenario role:
+
+<AccordionGroup>
+  <Accordion title="Top-level actions">
+    `CTFBotMainAction` is the root. It delegates to scenario-specific actions:
+    - `CTFBotSeekAndDestroy` — general offensive behavior
+    - `CTFBotAttack` — engage a specific threat
+    - `CTFBotRetreatToCover` — disengage and find cover
+    - `CTFBotGetHealth` — navigate to a health pickup
+    - `CTFBotGetAmmo` — navigate to an ammo pickup
+  </Accordion>
+  <Accordion title="Class-specific behavior folders">
+    Each TF2 class has a subfolder under `behavior/` with override actions:
+    - `behavior/engineer/` — sentry placement, dispenser building, teleporter setup
+    - `behavior/medic/` — healing target selection, ÜberCharge management
+    - `behavior/spy/` — disguise selection, backstab approach, sapper placement
+    - `behavior/sniper/` — vantage point selection, scope timing
+    - `behavior/demoman/` — sticky trap placement, grenade arc targeting
+  </Accordion>
+  <Accordion title="MvM-specific actions">
+    - `CTFBotMvMDeployBomb` — carrying and deploying the bomb at the hatch
+    - `CTFBotEscortFlag` — following the bomb carrier in a squad
+    - `behavior/missions/` — tank escort, sentry buster, spy mission behaviors
+  </Accordion>
+</AccordionGroup>
+
+## Vision system
+
+`CTFBotVision` (`tf_bot_vision.h/cpp`) extends `IVision` and filters detected entities by team, distance, and line-of-sight. It maintains a sorted threat list and exposes `GetPrimaryKnownThreat()` to behavior actions.
+
+```cpp
+// game/server/tf/bot/tf_bot_vision.h
+class CTFBotVision : public IVision
+{
+public:
+    virtual bool IsIgnored( CBaseEntity *subject ) const OVERRIDE;
+    virtual bool IsVisibleEntityNoticed( CBaseEntity *who ) const OVERRIDE;
+    virtual float GetMaxVisionRange() const OVERRIDE;
+    virtual float GetMinRecognizeTime() const OVERRIDE;
+};
+```
+
+## Difficulty attributes
+
+`CTFBot` difficulty is controlled by a set of integer attributes (`m_iSkill`) that scale reaction time, aim spread, and target-switching speed. MvM popfiles can also override individual bot attributes such as `MaxVisionRange` and `AimTrackingInterval` per bot generator.
+
+<Tip>
+Bot ignore flags (e.g., `TFBOT_IGNORE_ENEMY_SENTRY_GUNS`) can be set per bot in popfiles to create specialized robots that focus only on certain objectives while ignoring specific threats.
+</Tip>

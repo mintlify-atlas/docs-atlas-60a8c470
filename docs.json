@@ -1,126 +1,119 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "TF2 Source Code",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#CF4000",
+    "light": "#FF6A30",
+    "dark": "#8B2800"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/sr2echa/TF2-Source-Code"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/sr2echa/TF2-Source-Code"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Overview",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Introduction",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "codebase-structure",
+              "building-the-code"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Architecture",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/components",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "Agent ready",
-            "pages": [
-              "agent-ready/prompt",
-              "agent-ready/visibility",
-              "agent-ready/contextual",
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "architecture/source-engine-overview",
+              "architecture/client-server-model",
+              "architecture/networking"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Gameplay Systems",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Player & Classes",
             "pages": [
-              "api-reference/introduction"
+              "gameplay/player-classes",
+              "gameplay/player-movement",
+              "gameplay/player-conditions"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Weapons",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "gameplay/weapons-overview",
+              "gameplay/weapon-classes",
+              "gameplay/projectiles"
+            ]
+          },
+          {
+            "group": "Game Modes & Rules",
+            "pages": [
+              "gameplay/game-modes",
+              "gameplay/control-points",
+              "gameplay/mann-vs-machine"
+            ]
+          },
+          {
+            "group": "Entities & Objects",
+            "pages": [
+              "gameplay/buildable-objects",
+              "gameplay/entities-overview",
+              "gameplay/pickups-and-packs"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Engine Systems",
+        "groups": [
+          {
+            "group": "Rendering",
+            "pages": [
+              "engine/rendering-overview",
+              "engine/material-system",
+              "engine/hud-and-vgui"
+            ]
+          },
+          {
+            "group": "AI & Bots",
+            "pages": [
+              "engine/ai-overview",
+              "engine/tf-bot-system",
+              "engine/nav-mesh"
+            ]
+          },
+          {
+            "group": "Physics & Audio",
+            "pages": [
+              "engine/physics-system",
+              "engine/sound-system"
+            ]
+          },
+          {
+            "group": "Items & Economy",
+            "pages": [
+              "engine/item-schema",
+              "engine/item-inventory",
+              "engine/achievements"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }
